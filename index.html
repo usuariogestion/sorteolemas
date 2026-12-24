@@ -138,7 +138,7 @@ label{
   color:var(--soft);
   margin-top:1px;
 }
-input,textarea{
+input,textarea,select{
   width:100%;
   font:inherit;
   padding:11px 12px;
@@ -148,7 +148,7 @@ input,textarea{
   color:var(--ink);
   transition:border-color .15s, box-shadow .15s;
 }
-input:focus,textarea:focus{
+input:focus,textarea:focus,select:focus{
   outline:none;
   border-color:var(--green);
   box-shadow:0 0 0 3px rgba(22,108,71,.16);
@@ -319,6 +319,7 @@ button.admin:hover{
   padding:16px;
   z-index:100;
   animation:fadeIn .18s ease-out;
+  overflow-y:auto;
 }
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .modal{
@@ -327,11 +328,13 @@ button.admin:hover{
   border:3px solid var(--gold);
   border-radius:20px;
   padding:22px 18px 18px;
-  max-width:380px;
+  max-width:420px;
   width:100%;
   text-align:center;
   box-shadow:0 20px 44px rgba(0,0,0,.42);
   animation:popIn .2s ease-out;
+  max-height:90vh;
+  overflow-y:auto;
 }
 @keyframes popIn{from{transform:scale(.93);opacity:0}to{transform:scale(1);opacity:1}}
 .modal-icon{font-size:2.4rem;line-height:1;margin-bottom:8px}
@@ -340,9 +343,51 @@ button.admin:hover{
   font:700 1.35rem/1.2 Georgia,serif;
   color:var(--red);
 }
-.modal p{margin:0 0 12px;font-size:.98rem}
+.modal p{margin:0 0 12px;font-size:.96rem}
 .modal-actions{display:flex;gap:10px}
 .modal-actions button{margin-top:8px}
+
+/* Editor de asignaciones en Admin */
+.assign-list{
+  text-align:left;
+  margin:10px 0 6px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  max-height:42vh;
+  overflow-y:auto;
+  padding-right:2px;
+}
+.assign-row{
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:8px;
+  background:#f7faf8;
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:8px 10px;
+}
+.assign-giver{
+  font-weight:700;
+  font-size:.93rem;
+  color:var(--ink);
+  overflow-wrap:anywhere;
+}
+.assign-arrow{
+  color:var(--red);
+  font-weight:700;
+  font-size:.95rem;
+}
+.assign-row select{
+  padding:7px 8px;
+  font-size:.9rem;
+  border-radius:9px;
+}
+@media(max-width:360px){
+  .assign-row{grid-template-columns:1fr;gap:4px}
+  .assign-arrow{display:none}
+}
 
 footer{
   text-align:center;
@@ -425,7 +470,7 @@ footer{
       <div id="res" class="big" aria-live="polite"></div>
       <button id="back" class="sec" type="button" hidden>← Volver a la lista</button>
     </div>
-    <button id="resetDraw" class="admin" type="button">🔐 Resetear sorteo (Admin)</button>
+    <button id="openAdmin" class="admin" type="button">🔐 Panel Admin</button>
   </section>
 
   <footer>¡Felices fiestas y que disfruten el intercambio! ⭐</footer>
@@ -444,18 +489,45 @@ footer{
   </div>
 </div>
 
-<!-- Popup de admin para resetear -->
+<!-- Popup de admin: login + editor + reset -->
 <div id="adminModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="adminTitle" hidden>
   <div class="modal">
-    <div class="modal-icon" aria-hidden="true">🔐</div>
-    <h2 id="adminTitle">Acceso Administrador</h2>
-    <p>Ingresa tu clave de administrador para resetear el sorteo.</p>
-    <label for="adminKeyInput" style="text-align:left;margin-top:0">Clave (cédula)</label>
-    <input id="adminKeyInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Ingresa tu clave">
-    <p id="adminErr" class="alert" role="alert"></p>
-    <div class="modal-actions">
-      <button id="adminCancel" class="sec" type="button">Cancelar</button>
-      <button id="adminOk" type="button">Resetear</button>
+    <!-- Paso 1: clave -->
+    <div id="adminAuthView">
+      <div class="modal-icon" aria-hidden="true">🔐</div>
+      <h2 id="adminTitle">Acceso Administrador</h2>
+      <p>Ingresa tu clave para modificar a quién le toca o resetear el sorteo.</p>
+      <label for="adminKeyInput" style="text-align:left;margin-top:0">Clave (cédula)</label>
+      <input id="adminKeyInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Ingresa tu clave">
+      <p id="adminErr" class="alert" role="alert"></p>
+      <div class="modal-actions">
+        <button id="adminCancel" class="sec" type="button">Cancelar</button>
+        <button id="adminLogin" class="green" type="button">Entrar</button>
+      </div>
+    </div>
+
+    <!-- Paso 2: panel desbloqueado -->
+    <div id="adminPanelView" hidden>
+      <div class="modal-icon" aria-hidden="true">🛠️</div>
+      <h2>Panel Administrador</h2>
+      <p style="font-size:.9rem;color:var(--soft);margin-bottom:6px">
+        Modifica a quién le regala cada participante y genera un nuevo enlace.
+      </p>
+
+      <div id="assignList" class="assign-list"></div>
+      <p id="assignErr" class="alert" role="alert"></p>
+
+      <button id="saveAssign" class="green" type="button">💾 Guardar cambios y generar enlace</button>
+
+      <div id="adminOut" class="result-box" style="text-align:left" hidden>
+        <label for="adminMsg" style="margin-top:0;font-size:.88rem">Nuevo mensaje para el grupo</label>
+        <textarea id="adminMsg" rows="3" readonly style="font-size:.85rem"></textarea>
+        <button id="adminCopy" class="green" type="button" style="margin-top:8px">📋 Copiar nuevo enlace</button>
+      </div>
+
+      <div class="divider" style="margin:16px 0 6px">o reiniciar todo</div>
+      <button id="resetDraw" type="button">🔄 Resetear sorteo y editar nombres</button>
+      <button id="adminClose" class="sec" type="button">Cerrar panel</button>
     </div>
   </div>
 </div>
@@ -470,13 +542,21 @@ const enc=o=>'r'+Array.from(new TextEncoder().encode(JSON.stringify(o)),b=>(b^90
 const dec=c=>JSON.parse(new TextDecoder().decode(new Uint8Array(c.slice(1).match(/../g).map(h=>parseInt(h,16)^90))));
 if(location.hostname.endsWith('github.io'))$('url').value=location.href.split('#')[0];
 
-let currentData=null;
+let currentData=null; // { ev, n, pairs: { giver: receiver } }
 let pendingSpin=null;
 let timer;
 
 function setMsg(text,isOk){
   $('err').textContent=text;
   $('err').className=isOk?'alert ok':'alert';
+}
+
+function buildShareMsg(code){
+  const base=($('url').value.trim()||location.href).split('#')[0];
+  const isHttp=/^https?:/i.test(base);
+  return ($('url').value.trim()||isHttp)
+    ?`🎄 Entra, toca tu nombre y mira a quién le regalas: ${base}#${code}`
+    :`🎄 Abre la app de amigo secreto y pega este código: ${code}`;
 }
 
 $('go').onclick=()=>{
@@ -488,10 +568,7 @@ $('go').onclick=()=>{
   }
   for(let i=n.length-1;i>0;i--){const j=rnd(i+1);[n[i],n[j]]=[n[j],n[i]]}
   const code=enc([$('ev').value.trim()||'Intercambio de regalos',n]);
-  const url=$('url').value.trim().split('#')[0];
-  $('msg').value=url
-    ?`🎄 Entra, toca tu nombre y mira a quién le regalas: ${url}#${code}`
-    :`🎄 Abre la app de amigo secreto y pega este código: ${code}`;
+  $('msg').value=buildShareMsg(code);
   $('out').hidden=false;
   $('copy').textContent='📋 Copiar mensaje para el grupo';
 };
@@ -550,21 +627,34 @@ function spin(me,to,all){
   })();
 }
 
+function renderNames(){
+  $('title').textContent=`🎄 ${currentData.ev} 🎄`;
+  $('names').textContent='';
+  [...currentData.n].sort((a,b)=>a.localeCompare(b)).forEach(name=>{
+    const b=document.createElement('button');
+    b.type='button';
+    b.textContent=name;
+    b.onclick=()=>openConfirm(name,currentData.pairs[name],currentData.n);
+    $('names').append(b);
+  });
+}
+
 function load(h){
   clearTimeout(timer);
   try{
-    const [ev,n]=dec(h.trim().split(/[#\s]/).pop());
-    currentData={ev,n};
+    const parsed=dec(h.trim().split(/[#\s]/).pop());
+    const ev=parsed[0];
+    const n=parsed[1];
+    const customPairs=parsed[2]; // opcional: mapa { giver: receiver }
+    const pairs={};
+    if(customPairs&&typeof customPairs==='object'&&!Array.isArray(customPairs)){
+      n.forEach(name=>{pairs[name]=customPairs[name]});
+    }else{
+      n.forEach((name,i)=>{pairs[name]=n[(i+1)%n.length]});
+    }
+    currentData={ev,n,pairs};
     $('org').hidden=true;$('play').hidden=false;$('who').hidden=false;$('stage').hidden=true;
-    $('title').textContent=`🎄 ${ev} 🎄`;
-    $('names').textContent='';
-    [...n].sort((a,b)=>a.localeCompare(b)).forEach(name=>{
-      const b=document.createElement('button');
-      b.type='button';
-      b.textContent=name;
-      b.onclick=()=>openConfirm(name,n[(n.indexOf(name)+1)%n.length],n);
-      $('names').append(b);
-    });
+    renderNames();
   }catch(e){
     setMsg('Código no válido. Asegúrate de copiarlo completo.',false);
   }
@@ -573,25 +663,121 @@ function load(h){
 $('back').onclick=()=>{$('stage').hidden=true;$('who').hidden=false;$('res').textContent=''};
 $('use').onclick=()=>load($('cd').value);
 
-/* Reinicio de sorteo (Admin) */
-$('resetDraw').onclick=()=>{
+/* Panel Administrador */
+function buildAssignEditor(){
+  const list=$('assignList');
+  list.textContent='';
+  $('assignErr').textContent='';
+  $('assignErr').className='alert';
+  $('adminOut').hidden=true;
+
+  const sorted=[...currentData.n].sort((a,b)=>a.localeCompare(b));
+  sorted.forEach(giver=>{
+    const row=document.createElement('div');
+    row.className='assign-row';
+
+    const g=document.createElement('span');
+    g.className='assign-giver';
+    g.textContent=giver;
+
+    const arrow=document.createElement('span');
+    arrow.className='assign-arrow';
+    arrow.textContent='→';
+
+    const sel=document.createElement('select');
+    sel.dataset.giver=giver;
+    sel.setAttribute('aria-label',`A quién le regala ${giver}`);
+    sorted.forEach(rec=>{
+      if(rec===giver)return;
+      const opt=document.createElement('option');
+      opt.value=rec;
+      opt.textContent=rec;
+      if(currentData.pairs[giver]===rec)opt.selected=true;
+      sel.append(opt);
+    });
+
+    row.append(g,arrow,sel);
+    list.append(row);
+  });
+}
+
+function closeAdminModal(){
+  $('adminModal').hidden=true;
+}
+
+$('openAdmin').onclick=()=>{
   $('adminErr').textContent='';
   $('adminKeyInput').value='';
+  $('adminAuthView').hidden=false;
+  $('adminPanelView').hidden=true;
   $('adminModal').hidden=false;
   $('adminKeyInput').focus();
 };
 
-$('adminCancel').onclick=()=>{
-  $('adminModal').hidden=true;
-};
+$('adminCancel').onclick=closeAdminModal;
+$('adminClose').onclick=closeAdminModal;
 
-$('adminOk').onclick=()=>{
+$('adminLogin').onclick=()=>{
   if($('adminKeyInput').value.trim()!==ADMIN_KEY){
     $('adminErr').textContent='Clave incorrecta.';
     return;
   }
+  $('adminAuthView').hidden=true;
+  $('adminPanelView').hidden=false;
+  buildAssignEditor();
+};
+
+$('adminKeyInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('adminLogin').click()});
+
+$('saveAssign').onclick=()=>{
+  if(!currentData)return;
+  const selects=[...$('assignList').querySelectorAll('select')];
+  const newPairs={};
+  const used=new Map();
+
+  for(const sel of selects){
+    const giver=sel.dataset.giver;
+    const rec=sel.value;
+    if(giver===rec){
+      $('assignErr').className='alert';
+      $('assignErr').textContent=`${giver} no puede regalarse a sí mismo.`;
+      return;
+    }
+    if(used.has(rec)){
+      $('assignErr').className='alert';
+      $('assignErr').textContent=`${rec} está repetido (asignado a ${used.get(rec)} y a ${giver}).`;
+      return;
+    }
+    used.set(rec,giver);
+    newPairs[giver]=rec;
+  }
+
+  currentData.pairs=newPairs;
+  const code=enc([currentData.ev,currentData.n,currentData.pairs]);
+  if(location.protocol!=='file:'){
+    history.replaceState(null,'',`${location.pathname}${location.search}#${code}`);
+  }
+  renderNames();
+
+  $('adminMsg').value=buildShareMsg(code);
+  $('adminCopy').textContent='📋 Copiar nuevo enlace';
+  $('adminOut').hidden=false;
+  $('assignErr').className='alert ok';
+  $('assignErr').textContent='✅ Cambios guardados. Comparte el nuevo enlace con el grupo.';
+};
+
+$('adminCopy').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText($('adminMsg').value);
+    $('adminCopy').textContent='✅ ¡Copiado!';
+  }catch(e){
+    $('adminMsg').select();
+  }
+};
+
+$('resetDraw').onclick=()=>{
   clearTimeout(timer);
-  $('adminModal').hidden=true;
+  closeAdminModal();
   if(currentData){
     $('ev').value=currentData.ev;
     $('ns').value=[...currentData.n].sort((a,b)=>a.localeCompare(b)).join('\n');
@@ -602,13 +788,11 @@ $('adminOk').onclick=()=>{
   if(location.hash)history.replaceState(null,'',location.pathname+location.search);
 };
 
-$('adminKeyInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('adminOk').click()});
-
 // Cerrar popups con Esc o tocando fuera
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     $('confirmModal').hidden=true;
-    $('adminModal').hidden=true;
+    closeAdminModal();
     pendingSpin=null;
   }
 });
@@ -616,7 +800,7 @@ $('confirmModal').addEventListener('click',e=>{
   if(e.target===$('confirmModal')){$('confirmModal').hidden=true;pendingSpin=null}
 });
 $('adminModal').addEventListener('click',e=>{
-  if(e.target===$('adminModal'))$('adminModal').hidden=true;
+  if(e.target===$('adminModal'))closeAdminModal();
 });
 
 onhashchange=()=>{if(location.hash)load(location.hash)};
