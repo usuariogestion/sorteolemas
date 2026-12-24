@@ -25,6 +25,13 @@ small,.s{color:var(--soft)}
 .spin{animation:s .5s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
+body{background:radial-gradient(#ffffff55 2px,transparent 3px) 0 0/46px 46px,radial-gradient(#ffffff33 1px,transparent 2px) 23px 23px/46px 46px,#0f4d34;min-height:100vh}
+main{color:var(--ink)}
+section{background:var(--card);border:5px solid #b3213c;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 0 0 3px #e8b84a}
+h1{color:#fff;text-align:center;font-size:2.4rem}
+h1::before{content:"🎄 "}h1::after{content:" 🎅"}
+#names button{background:#146c46}
+#names button:nth-child(odd){background:#b3213c}
 </style>
 </head>
 <body>
@@ -43,7 +50,7 @@ small,.s{color:var(--soft)}
 <section id="play" hidden>
 <p id="title" class="s"></p>
 <div id="who"><strong>¿Quién eres?</strong><div id="names"></div></div>
-<div id="stage" hidden><div id="drum" aria-hidden="true">🎁</div><p id="lead"></p><div id="res" class="big" aria-live="polite"></div></div>
+<div id="stage" hidden><div id="drum" aria-hidden="true">🎁</div><p id="lead"></p><div id="res" class="big" aria-live="polite"></div><button id="back" hidden>Atrás</button></div>
 </section>
 </main>
 <script>
@@ -64,14 +71,14 @@ $('go').onclick=()=>{
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('msg').value);$('copy').textContent='Copiado'}catch(e){$('msg').select()}};
 let timer;
 function spin(me,to,all){
-  $('who').hidden=true;$('stage').hidden=false;$('drum').className='spin';
+  $('back').hidden=true;$('who').hidden=true;$('stage').hidden=false;$('drum').className='spin';
   $('lead').textContent=me+', girando la tómbola…';
   const others=all.filter(x=>x!==me);let t=0,d=70;
   (function tick(){
     $('res').textContent=others[t++%others.length];
     if(d<450){d*=1.08;timer=setTimeout(tick,d)}
     else{$('drum').className='';$('lead').textContent='Te toca regalarle aaaaa…';$('res').textContent='🥁';
-      timer=setTimeout(()=>$('res').textContent='🎉 '+to+' 🎉',1800)}
+      timer=setTimeout(()=>{$('res').textContent='🎉 '+to+' 🎉';$('back').hidden=false},1800)}
   })();
 }
 function load(h){
@@ -86,6 +93,7 @@ function load(h){
     });
   }catch(e){$('err').textContent='Código no válido. Cópialo completo.'}
 }
+$('back').onclick=()=>{$('stage').hidden=true;$('who').hidden=false;$('res').textContent=''};
 $('use').onclick=()=>load($('cd').value);
 onhashchange=()=>{if(location.hash)load(location.hash)};onhashchange();
 </script>
