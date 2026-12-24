@@ -15,11 +15,13 @@ main{max-width:480px;margin:auto;padding:24px 16px}
 h1{font:700 2rem/1.1 Georgia,serif;margin:0 0 16px}
 label{display:block;margin:14px 0 4px}
 input,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--soft);border-radius:8px;background:var(--card);color:var(--ink)}
-button{font:inherit;font-weight:700;width:100%;margin-top:14px;padding:14px;border:0;border-radius:8px;background:var(--accent);color:#fff}
+button{font:inherit;font-weight:700;width:100%;margin-top:14px;padding:14px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
+button.sec{background:transparent;color:var(--ink);border:1px solid var(--soft)}
+button.admin{background:transparent;color:var(--soft);border:1px dashed var(--soft);font-size:.9rem;padding:10px;margin-top:20px}
 .p{background:var(--card);border-radius:8px;padding:12px;margin-top:10px;overflow-wrap:anywhere}
 .big{font:700 2.4rem/1.2 Georgia,serif;color:var(--accent)}
 small,.s{color:var(--soft)}
-[hidden]{display:none}
+[hidden]{display:none !important}
 #stage{text-align:center}
 #drum{font-size:6rem}
 .spin{animation:s .5s linear infinite}
@@ -32,6 +34,14 @@ h1{color:#fff;text-align:center;font-size:2.4rem}
 h1::before{content:"🎄 "}h1::after{content:" 🎅"}
 #names button{background:#146c46}
 #names button:nth-child(odd){background:#b3213c}
+
+/* Popup modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;z-index:100}
+.modal{background:var(--card);color:var(--ink);border:4px solid #b3213c;border-radius:16px;padding:20px;max-width:380px;width:100%;text-align:center;box-shadow:0 0 0 3px #e8b84a,0 12px 32px rgba(0,0,0,.4)}
+.modal h2{margin:0 0 8px;font:700 1.3rem/1.2 Georgia,serif;color:var(--accent)}
+.modal p{margin:0 0 12px}
+.modal-actions{display:flex;gap:10px}
+.modal-actions button{margin-top:8px}
 </style>
 </head>
 <body>
@@ -41,35 +51,108 @@ h1::before{content:"🎄 "}h1::after{content:" 🎅"}
 <label for="ev">Nombre del intercambio</label><input id="ev" value="Intercambio de regalos">
 <label for="ns">Participantes, uno por línea (mínimo 3)</label><textarea id="ns" rows="6"></textarea>
 <label for="url">Enlace compartido de esta página</label><input id="url" type="url">
+<label for="pin">PIN de administrador (opcional, para resetear el sorteo)</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Ej. 1234">
 <button id="go">Sortear</button>
+<button id="clearOrg" class="sec" type="button">Resetear formulario</button>
 <p id="err" role="alert"></p>
 <div id="out" class="p" hidden><textarea id="msg" rows="5" readonly></textarea><button id="copy">Copiar mensaje para el grupo</button></div>
 <label for="cd">¿Recibiste un código? Pégalo aquí</label><input id="cd" autocomplete="off">
 <button id="use">Entrar</button>
 </section>
+
 <section id="play" hidden>
 <p id="title" class="s"></p>
 <div id="who"><strong>¿Quién eres?</strong><div id="names"></div></div>
 <div id="stage" hidden><div id="drum" aria-hidden="true">🎁</div><p id="lead"></p><div id="res" class="big" aria-live="polite"></div><button id="back" hidden>Atrás</button></div>
+<button id="resetDraw" class="admin" type="button">Resetear sorteo (Admin)</button>
 </section>
 </main>
+
+<!-- Popup de confidencialidad -->
+<div id="confirmModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+<div class="modal">
+<h2 id="confirmTitle">⚠️ Información confidencial</h2>
+<p id="confirmText"></p>
+<div class="modal-actions">
+<button id="confirmCancel" class="sec" type="button">Cancelar</button>
+<button id="confirmOk" type="button">Sí, ver</button>
+</div>
+</div>
+</div>
+
+<!-- Popup de admin para resetear -->
+<div id="adminModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="adminTitle" hidden>
+<div class="modal">
+<h2 id="adminTitle">Resetear sorteo</h2>
+<p id="adminDesc">Solo el administrador puede reiniciar el sorteo y volver a configurar los participantes.</p>
+<div id="adminPinWrap" hidden>
+<label for="adminPinInput" style="text-align:left;margin-top:0">Ingresa el PIN de administrador</label>
+<input id="adminPinInput" type="password" inputmode="numeric" autocomplete="off">
+</div>
+<p id="adminErr" role="alert" style="color:var(--accent);font-size:.9rem;margin:8px 0 0"></p>
+<div class="modal-actions">
+<button id="adminCancel" class="sec" type="button">Cancelar</button>
+<button id="adminOk" type="button">Resetear</button>
+</div>
+</div>
+</div>
+
 <script>
 const $=id=>document.getElementById(id);
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 const enc=o=>'r'+Array.from(new TextEncoder().encode(JSON.stringify(o)),b=>(b^90).toString(16).padStart(2,'0')).join('');
 const dec=c=>JSON.parse(new TextDecoder().decode(new Uint8Array(c.slice(1).match(/../g).map(h=>parseInt(h,16)^90))));
 if(location.hostname.endsWith('github.io'))$('url').value=location.href.split('#')[0];
+
+let currentData=null;
+let pendingSpin=null;
+let timer;
+
 $('go').onclick=()=>{
   const n=$('ns').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const pin=$('pin').value.trim();
   $('err').textContent='';$('out').hidden=true;
-  if(n.length<3||new Set(n.map(s=>s.toLowerCase())).size!==n.length){$('err').textContent='Escribe al menos 3 nombres, sin repetidos.';return}
+  if(n.length<3||new Set(n.map(s=>s.toLowerCase())).size!==n.length){
+    $('err').textContent='Escribe al menos 3 nombres, sin repetidos.';return;
+  }
   for(let i=n.length-1;i>0;i--){const j=rnd(i+1);[n[i],n[j]]=[n[j],n[i]]}
-  const code=enc([$('ev').value,n]),url=$('url').value.trim().split('#')[0];
+  const payload=pin?[$('ev').value,n,pin]:[$('ev').value,n];
+  const code=enc(payload),url=$('url').value.trim().split('#')[0];
   $('msg').value=url?`Entra, toca tu nombre y mira a quién le regalas: ${url}#${code}`:`Abre la app de amigo secreto y pega este código: ${code}`;
   $('out').hidden=false;$('copy').textContent='Copiar mensaje para el grupo';
 };
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('msg').value);$('copy').textContent='Copiado'}catch(e){$('msg').select()}};
-let timer;
+
+$('clearOrg').onclick=()=>{
+  $('ns').value='';$('pin').value='';$('cd').value='';$('msg').value='';
+  $('err').textContent='';$('out').hidden=true;
+  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+};
+
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('msg').value);$('copy').textContent='Copiado'}
+  catch(e){$('msg').select()}
+};
+
+function openConfirm(name,to,all){
+  pendingSpin={name,to,all};
+  $('confirmText').textContent=`Esta información es confidencial. ¿Estás seguro de que eres ${name}?`;
+  $('confirmModal').hidden=false;
+  $('confirmOk').focus();
+}
+
+$('confirmCancel').onclick=()=>{
+  pendingSpin=null;
+  $('confirmModal').hidden=true;
+};
+
+$('confirmOk').onclick=()=>{
+  if(!pendingSpin)return;
+  const {name,to,all}=pendingSpin;
+  pendingSpin=null;
+  $('confirmModal').hidden=true;
+  spin(name,to,all);
+};
+
 function spin(me,to,all){
   $('back').hidden=true;$('who').hidden=true;$('stage').hidden=false;$('drum').className='spin';
   $('lead').textContent=me+', girando la tómbola…';
@@ -81,21 +164,60 @@ function spin(me,to,all){
       timer=setTimeout(()=>{$('res').textContent='🎉 '+to+' 🎉';$('back').hidden=false},1800)}
   })();
 }
+
 function load(h){
   clearTimeout(timer);
   try{
-    const [ev,n]=dec(h.trim().split(/[#\s]/).pop());
+    const parsed=dec(h.trim().split(/[#\s]/).pop());
+    const ev=parsed[0],n=parsed[1],pin=parsed[2]||'';
+    currentData={ev,n,pin};
     $('org').hidden=true;$('play').hidden=false;$('who').hidden=false;$('stage').hidden=true;
     $('title').textContent=ev;$('names').textContent='';
     [...n].sort((a,b)=>a.localeCompare(b)).forEach(name=>{
       const b=document.createElement('button');b.textContent=name;
-      b.onclick=()=>spin(name,n[(n.indexOf(name)+1)%n.length],n);$('names').append(b);
+      b.onclick=()=>openConfirm(name,n[(n.indexOf(name)+1)%n.length],n);
+      $('names').append(b);
     });
   }catch(e){$('err').textContent='Código no válido. Cópialo completo.'}
 }
+
 $('back').onclick=()=>{$('stage').hidden=true;$('who').hidden=false;$('res').textContent=''};
 $('use').onclick=()=>load($('cd').value);
+
+/* Reinicio de sorteo (Admin) */
+$('resetDraw').onclick=()=>{
+  $('adminErr').textContent='';
+  $('adminPinInput').value='';
+  const needsPin=Boolean(currentData&&currentData.pin);
+  $('adminPinWrap').hidden=!needsPin;
+  $('adminModal').hidden=false;
+  if(needsPin)$('adminPinInput').focus();
+};
+
+$('adminCancel').onclick=()=>{
+  $('adminModal').hidden=true;
+};
+
+$('adminOk').onclick=()=>{
+  if(currentData&&currentData.pin&&$('adminPinInput').value.trim()!==currentData.pin){
+    $('adminErr').textContent='PIN incorrecto.';
+    return;
+  }
+  clearTimeout(timer);
+  $('adminModal').hidden=true;
+  if(currentData){
+    $('ev').value=currentData.ev;
+    $('ns').value=[...currentData.n].sort((a,b)=>a.localeCompare(b)).join('\n');
+    $('pin').value=currentData.pin||'';
+  }
+  currentData=null;
+  $('play').hidden=true;$('org').hidden=false;$('out').hidden=true;$('msg').value='';$('cd').value='';
+  $('err').textContent='Sorteo reseteado. Puedes modificar los participantes y volver a sortear.';
+  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+};
+
 onhashchange=()=>{if(location.hash)load(location.hash)};onhashchange();
 </script>
 </body>
 </html>
+```[cite: 1]
