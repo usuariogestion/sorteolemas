@@ -3,101 +3,467 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Amigo secreto</title>
-<meta name="claude:search" content="Sorteo de amigo secreto con un solo enlace para todo el grupo. Cada persona toca su nombre, gira una tómbola animada y ve a quién le regala.">
+<title>Amigo secreto navideño</title>
+<meta name="description" content="Sorteo de amigo secreto con un solo enlace para todo el grupo. Cada persona toca su nombre, gira una tómbola animada y ve a quién le regala.">
 <style>
-:root{--bg:#f1f6f3;--card:#fff;--ink:#14332a;--soft:#4f6b61;--accent:#b3213c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f231d;--card:#173229;--ink:#eaf4ef;--soft:#a7c1b7;--accent:#e85a70;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#0f231d;--card:#173229;--ink:#eaf4ef;--soft:#a7c1b7;--accent:#e85a70;color-scheme:dark}
+:root{
+  --bg-top:#0b3b28;
+  --bg-bot:#15583d;
+  --card:#fffdf9;
+  --ink:#1b3329;
+  --soft:#556e64;
+  --red:#b82538;
+  --red-dark:#8f1a29;
+  --green:#166c47;
+  --green-dark:#0f4f33;
+  --gold:#e5b340;
+  --gold-soft:#fdf3d7;
+  --border:#d9e2dc;
+  --shadow:0 14px 36px rgba(5,25,16,.38);
+  color-scheme:light;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
-main{max-width:480px;margin:auto;padding:24px 16px}
-h1{font:700 2rem/1.1 Georgia,serif;margin:0 0 16px}
-label{display:block;margin:14px 0 4px}
-input,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--soft);border-radius:8px;background:var(--card);color:var(--ink)}
-button{font:inherit;font-weight:700;width:100%;margin-top:14px;padding:14px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
-button.sec{background:transparent;color:var(--ink);border:1px solid var(--soft)}
-button.admin{background:transparent;color:var(--soft);border:1px dashed var(--soft);font-size:.9rem;padding:10px;margin-top:20px}
-.p{background:var(--card);border-radius:8px;padding:12px;margin-top:10px;overflow-wrap:anywhere}
-.big{font:700 2.4rem/1.2 Georgia,serif;color:var(--accent)}
-small,.s{color:var(--soft)}
-[hidden]{display:none !important}
-#stage{text-align:center}
-#drum{font-size:6rem}
-.spin{animation:s .5s linear infinite}
-@keyframes s{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.spin{animation:none}}
-body{background:radial-gradient(#ffffff55 2px,transparent 3px) 0 0/46px 46px,radial-gradient(#ffffff33 1px,transparent 2px) 23px 23px/46px 46px,#0f4d34;min-height:100vh}
-main{color:var(--ink)}
-section{background:var(--card);border:5px solid #b3213c;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 0 0 3px #e8b84a}
-h1{color:#fff;text-align:center;font-size:2.4rem}
-h1::before{content:"🎄 "}h1::after{content:" 🎅"}
-#names button{background:#146c46}
-#names button:nth-child(odd){background:#b3213c}
+body{
+  margin:0;
+  min-height:100vh;
+  background:radial-gradient(circle at 20% 10%, rgba(255,255,255,.10), transparent 40%),
+             radial-gradient(circle at 80% 90%, rgba(229,179,64,.12), transparent 45%),
+             linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+  color:var(--ink);
+  font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:env(safe-area-inset-top,0px) 14px env(safe-area-inset-bottom,0px);
+  overflow-x:hidden;
+}
 
-/* Popup modal */
-.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;z-index:100}
-.modal{background:var(--card);color:var(--ink);border:4px solid #b3213c;border-radius:16px;padding:20px;max-width:380px;width:100%;text-align:center;box-shadow:0 0 0 3px #e8b84a,0 12px 32px rgba(0,0,0,.4)}
-.modal h2{margin:0 0 8px;font:700 1.3rem/1.2 Georgia,serif;color:var(--accent)}
-.modal p{margin:0 0 12px}
+/* Nieve suave de fondo */
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.flake{
+  position:absolute;
+  top:-2rem;
+  color:rgba(255,255,255,.78);
+  font-size:1.1rem;
+  user-select:none;
+  animation:fall linear infinite;
+}
+@keyframes fall{
+  0%{transform:translateY(-5vh) translateX(0) rotate(0deg);opacity:0}
+  10%{opacity:.85}
+  90%{opacity:.75}
+  100%{transform:translateY(108vh) translateX(24px) rotate(360deg);opacity:0}
+}
+
+main{
+  position:relative;
+  z-index:1;
+  max-width:480px;
+  margin:0 auto;
+  padding:22px 0 36px;
+}
+
+header{
+  text-align:center;
+  margin-bottom:18px;
+}
+.badge{
+  display:inline-block;
+  background:rgba(229,179,64,.2);
+  border:1px solid rgba(229,179,64,.65);
+  color:#fff6dc;
+  font-size:.82rem;
+  font-weight:700;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  padding:4px 12px;
+  border-radius:999px;
+  margin-bottom:8px;
+}
+h1{
+  font:700 2.3rem/1.12 Georgia,"Times New Roman",serif;
+  color:#fff;
+  margin:0;
+  text-shadow:0 3px 12px rgba(0,0,0,.35);
+}
+.subtitle{
+  color:#dff2e8;
+  font-size:.96rem;
+  margin:8px 0 0;
+}
+
+/* Tarjeta principal */
+section.card{
+  position:relative;
+  background:var(--card);
+  border-radius:22px;
+  padding:22px 18px 20px;
+  margin-bottom:16px;
+  box-shadow:var(--shadow);
+  border:3px solid var(--gold);
+  overflow:hidden;
+}
+section.card::before{
+  content:"";
+  position:absolute;
+  top:0;left:0;right:0;
+  height:10px;
+  background:repeating-linear-gradient(
+    -45deg,
+    var(--red) 0 12px,
+    #fffdf9 12px 20px,
+    var(--green) 20px 32px,
+    #fffdf9 32px 40px
+  );
+}
+
+.section-intro{
+  margin:6px 0 12px;
+  padding:10px 12px;
+  background:var(--gold-soft);
+  border-left:4px solid var(--gold);
+  border-radius:10px;
+  font-size:.92rem;
+  color:#5b4310;
+}
+
+label{
+  display:block;
+  margin:14px 0 5px;
+  font-weight:700;
+  font-size:.95rem;
+  color:var(--ink);
+}
+.hint{
+  display:block;
+  font-size:.82rem;
+  font-weight:400;
+  color:var(--soft);
+  margin-top:1px;
+}
+input,textarea{
+  width:100%;
+  font:inherit;
+  padding:11px 12px;
+  border:1.5px solid var(--border);
+  border-radius:12px;
+  background:#fff;
+  color:var(--ink);
+  transition:border-color .15s, box-shadow .15s;
+}
+input:focus,textarea:focus{
+  outline:none;
+  border-color:var(--green);
+  box-shadow:0 0 0 3px rgba(22,108,71,.16);
+}
+textarea{resize:vertical}
+
+button{
+  font:inherit;
+  font-weight:700;
+  width:100%;
+  margin-top:14px;
+  padding:13px 16px;
+  border:0;
+  border-radius:14px;
+  background:linear-gradient(180deg, #cc2c41 0%, var(--red) 100%);
+  color:#fff;
+  cursor:pointer;
+  box-shadow:0 4px 0 var(--red-dark), 0 6px 14px rgba(143,26,41,.24);
+  transition:transform .08s, filter .15s, box-shadow .08s;
+}
+button:hover{filter:brightness(1.06)}
+button:active{
+  transform:translateY(3px);
+  box-shadow:0 1px 0 var(--red-dark);
+}
+button.green{
+  background:linear-gradient(180deg, #1d8257 0%, var(--green) 100%);
+  box-shadow:0 4px 0 var(--green-dark), 0 6px 14px rgba(15,79,51,.22);
+}
+button.green:active{box-shadow:0 1px 0 var(--green-dark)}
+button.sec{
+  background:#f4f7f5;
+  color:var(--ink);
+  border:1.5px solid var(--border);
+  box-shadow:none;
+}
+button.sec:hover{background:#e9efeb;filter:none}
+button.sec:active{transform:translateY(1px)}
+button.admin{
+  background:transparent;
+  color:var(--soft);
+  border:1.5px dashed #b9c8c0;
+  box-shadow:none;
+  font-size:.88rem;
+  font-weight:600;
+  padding:10px;
+  margin-top:22px;
+}
+button.admin:hover{
+  background:#f6faf7;
+  color:var(--ink);
+  border-color:var(--soft);
+  filter:none;
+}
+
+.divider{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:22px 0 6px;
+  color:var(--soft);
+  font-size:.85rem;
+  font-weight:600;
+}
+.divider::before,.divider::after{
+  content:"";
+  flex:1;
+  height:1px;
+  background:var(--border);
+}
+
+.result-box{
+  background:#f3faf6;
+  border:1.5px solid #b8dcc8;
+  border-radius:14px;
+  padding:12px;
+  margin-top:14px;
+  overflow-wrap:anywhere;
+}
+.alert{
+  margin:10px 0 0;
+  font-size:.92rem;
+  font-weight:600;
+  color:var(--red);
+  min-height:1.2em;
+}
+.alert.ok{color:var(--green)}
+
+/* Pantalla de sorteo */
+.event-title{
+  text-align:center;
+  margin:6px 0 4px;
+  font:700 1.35rem/1.2 Georgia,serif;
+  color:var(--red);
+}
+.who-label{
+  display:block;
+  text-align:center;
+  color:var(--soft);
+  font-size:.95rem;
+  margin:0 0 12px;
+}
+#names{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+#names button{
+  margin-top:0;
+  padding:14px 10px;
+  font-size:1rem;
+  background:linear-gradient(180deg, #1d8257 0%, var(--green) 100%);
+  box-shadow:0 4px 0 var(--green-dark);
+  word-break:break-word;
+}
+#names button:active{box-shadow:0 1px 0 var(--green-dark)}
+#names button:nth-child(4n+2),
+#names button:nth-child(4n+3){
+  background:linear-gradient(180deg, #cc2c41 0%, var(--red) 100%);
+  box-shadow:0 4px 0 var(--red-dark);
+}
+#names button:nth-child(4n+2):active,
+#names button:nth-child(4n+3):active{
+  box-shadow:0 1px 0 var(--red-dark);
+}
+@media(max-width:340px){
+  #names{grid-template-columns:1fr}
+}
+
+#stage{
+  text-align:center;
+  padding:10px 4px 4px;
+}
+#drum{
+  font-size:5.4rem;
+  line-height:1.1;
+  margin:8px 0;
+  display:inline-block;
+}
+.spin{animation:spin .5s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#lead{
+  font-size:1.05rem;
+  font-weight:600;
+  color:var(--soft);
+  margin:6px 0 8px;
+}
+.big{
+  font:700 2.15rem/1.2 Georgia,serif;
+  color:var(--red);
+  background:var(--gold-soft);
+  border:2px dashed var(--gold);
+  border-radius:16px;
+  padding:14px 10px;
+  margin:10px 0 14px;
+  word-break:break-word;
+}
+
+/* Popups */
+.modal-bg{
+  position:fixed;
+  inset:0;
+  background:rgba(8,26,18,.68);
+  backdrop-filter:blur(3px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+  z-index:100;
+  animation:fadeIn .18s ease-out;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{
+  background:var(--card);
+  color:var(--ink);
+  border:3px solid var(--gold);
+  border-radius:20px;
+  padding:22px 18px 18px;
+  max-width:380px;
+  width:100%;
+  text-align:center;
+  box-shadow:0 20px 44px rgba(0,0,0,.42);
+  animation:popIn .2s ease-out;
+}
+@keyframes popIn{from{transform:scale(.93);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-icon{font-size:2.4rem;line-height:1;margin-bottom:8px}
+.modal h2{
+  margin:0 0 8px;
+  font:700 1.35rem/1.2 Georgia,serif;
+  color:var(--red);
+}
+.modal p{margin:0 0 12px;font-size:.98rem}
 .modal-actions{display:flex;gap:10px}
 .modal-actions button{margin-top:8px}
+
+footer{
+  text-align:center;
+  color:rgba(255,255,255,.78);
+  font-size:.82rem;
+  margin-top:8px;
+}
+
+[hidden]{display:none !important}
+@media(prefers-reduced-motion:reduce){
+  .spin,.flake,.modal-bg,.modal{animation:none}
+  .snow{display:none}
+}
 </style>
 </head>
 <body>
-<main>
-<h1>Amigo secreto</h1>
-<section id="org">
-<label for="ev">Nombre del intercambio</label><input id="ev" value="Intercambio de regalos">
-<label for="ns">Participantes, uno por línea (mínimo 3)</label><textarea id="ns" rows="6"></textarea>
-<label for="url">Enlace compartido de esta página</label><input id="url" type="url">
-<label for="pin">PIN de administrador (opcional, para resetear el sorteo)</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Ej. 1234">
-<button id="go">Sortear</button>
-<button id="clearOrg" class="sec" type="button">Resetear formulario</button>
-<p id="err" role="alert"></p>
-<div id="out" class="p" hidden><textarea id="msg" rows="5" readonly></textarea><button id="copy">Copiar mensaje para el grupo</button></div>
-<label for="cd">¿Recibiste un código? Pégalo aquí</label><input id="cd" autocomplete="off">
-<button id="use">Entrar</button>
-</section>
+<div class="snow" aria-hidden="true">
+  <span class="flake" style="left:6%;animation-duration:11s;animation-delay:0s">❄</span>
+  <span class="flake" style="left:18%;animation-duration:14s;animation-delay:2s;font-size:.9rem">✦</span>
+  <span class="flake" style="left:32%;animation-duration:10s;animation-delay:4s">❅</span>
+  <span class="flake" style="left:47%;animation-duration:13s;animation-delay:1s;font-size:.85rem">❄</span>
+  <span class="flake" style="left:61%;animation-duration:15s;animation-delay:3s">✦</span>
+  <span class="flake" style="left:75%;animation-duration:11.5s;animation-delay:5s">❄</span>
+  <span class="flake" style="left:88%;animation-duration:12.5s;animation-delay:1.5s">❅</span>
+  <span class="flake" style="left:94%;animation-duration:16s;animation-delay:6s;font-size:.8rem">❄</span>
+</div>
 
-<section id="play" hidden>
-<p id="title" class="s"></p>
-<div id="who"><strong>¿Quién eres?</strong><div id="names"></div></div>
-<div id="stage" hidden><div id="drum" aria-hidden="true">🎁</div><p id="lead"></p><div id="res" class="big" aria-live="polite"></div><button id="back" hidden>Atrás</button></div>
-<button id="resetDraw" class="admin" type="button">Resetear sorteo (Admin)</button>
-</section>
+<main>
+  <header>
+    <div class="badge">✨ Edición Navideña ✨</div>
+    <h1>🎄 Amigo secreto 🎅</h1>
+    <p class="subtitle">Un solo enlace para todo el grupo, rápido y lleno de sorpresas.</p>
+  </header>
+
+  <section id="org" class="card">
+    <p class="section-intro">
+      <strong>¿Cómo funciona?</strong> Escribe los nombres, genera el enlace y compártelo en el grupo. Cada persona toca su nombre y descubre a quién le regala.
+    </p>
+
+    <label for="ev">Nombre del intercambio</label>
+    <input id="ev" value="Intercambio de regalos">
+
+    <label for="ns">Participantes
+      <span class="hint">Escribe un nombre por línea (mínimo 3 personas, sin repetir).</span>
+    </label>
+    <textarea id="ns" rows="6" placeholder="Ana&#10;Carlos&#10;Sofía&#10;Mateo"></textarea>
+
+    <label for="url">Enlace compartido de esta página
+      <span class="hint">Se llena solo si está en GitHub Pages.</span>
+    </label>
+    <input id="url" type="url" placeholder="https://tu-usuario.github.io/amigo-secreto/">
+
+    <button id="go" type="button">🎁 Sortear y crear enlace</button>
+    <button id="clearOrg" class="sec" type="button">🧹 Limpiar formulario</button>
+
+    <p id="err" class="alert" role="alert"></p>
+
+    <div id="out" class="result-box" hidden>
+      <label for="msg" style="margin-top:0">Mensaje listo para compartir</label>
+      <textarea id="msg" rows="4" readonly></textarea>
+      <button id="copy" class="green" type="button">📋 Copiar mensaje para el grupo</button>
+    </div>
+
+    <div class="divider">o si ya tienes un código</div>
+
+    <label for="cd" style="margin-top:8px">¿Recibiste un código? Pégalo aquí</label>
+    <input id="cd" autocomplete="off" placeholder="Pega el código del sorteo">
+    <button id="use" class="green" type="button">🚪 Entrar al sorteo</button>
+  </section>
+
+  <section id="play" class="card" hidden>
+    <p id="title" class="event-title"></p>
+    <div id="who">
+      <p class="who-label">Toca tu nombre para descubrir a quién le regalas 🎁</p>
+      <div id="names"></div>
+    </div>
+    <div id="stage" hidden>
+      <div id="drum" aria-hidden="true">🎁</div>
+      <p id="lead"></p>
+      <div id="res" class="big" aria-live="polite"></div>
+      <button id="back" class="sec" type="button" hidden>← Volver a la lista</button>
+    </div>
+    <button id="resetDraw" class="admin" type="button">🔐 Resetear sorteo (Admin)</button>
+  </section>
+
+  <footer>¡Felices fiestas y que disfruten el intercambio! ⭐</footer>
 </main>
 
 <!-- Popup de confidencialidad -->
 <div id="confirmModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
-<div class="modal">
-<h2 id="confirmTitle">⚠️ Información confidencial</h2>
-<p id="confirmText"></p>
-<div class="modal-actions">
-<button id="confirmCancel" class="sec" type="button">Cancelar</button>
-<button id="confirmOk" type="button">Sí, ver</button>
-</div>
-</div>
+  <div class="modal">
+    <div class="modal-icon" aria-hidden="true">🤫</div>
+    <h2 id="confirmTitle">Información confidencial</h2>
+    <p id="confirmText"></p>
+    <div class="modal-actions">
+      <button id="confirmCancel" class="sec" type="button">Cancelar</button>
+      <button id="confirmOk" class="green" type="button">Sí, ver</button>
+    </div>
+  </div>
 </div>
 
 <!-- Popup de admin para resetear -->
 <div id="adminModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="adminTitle" hidden>
-<div class="modal">
-<h2 id="adminTitle">Resetear sorteo</h2>
-<p id="adminDesc">Solo el administrador puede reiniciar el sorteo y volver a configurar los participantes.</p>
-<div id="adminPinWrap" hidden>
-<label for="adminPinInput" style="text-align:left;margin-top:0">Ingresa el PIN de administrador</label>
-<input id="adminPinInput" type="password" inputmode="numeric" autocomplete="off">
-</div>
-<p id="adminErr" role="alert" style="color:var(--accent);font-size:.9rem;margin:8px 0 0"></p>
-<div class="modal-actions">
-<button id="adminCancel" class="sec" type="button">Cancelar</button>
-<button id="adminOk" type="button">Resetear</button>
-</div>
-</div>
+  <div class="modal">
+    <div class="modal-icon" aria-hidden="true">🔐</div>
+    <h2 id="adminTitle">Acceso Administrador</h2>
+    <p>Ingresa tu clave de administrador para resetear el sorteo.</p>
+    <label for="adminKeyInput" style="text-align:left;margin-top:0">Clave (cédula)</label>
+    <input id="adminKeyInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Ingresa tu clave">
+    <p id="adminErr" class="alert" role="alert"></p>
+    <div class="modal-actions">
+      <button id="adminCancel" class="sec" type="button">Cancelar</button>
+      <button id="adminOk" type="button">Resetear</button>
+    </div>
+  </div>
 </div>
 
 <script>
+// Cambia este valor por tu número de cédula (o la clave que prefieras)
+const ADMIN_KEY = 'TU_NUMERO_DE_CEDULA';
+
 const $=id=>document.getElementById(id);
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 const enc=o=>'r'+Array.from(new TextEncoder().encode(JSON.stringify(o)),b=>(b^90).toString(16).padStart(2,'0')).join('');
@@ -108,29 +474,41 @@ let currentData=null;
 let pendingSpin=null;
 let timer;
 
+function setMsg(text,isOk){
+  $('err').textContent=text;
+  $('err').className=isOk?'alert ok':'alert';
+}
+
 $('go').onclick=()=>{
   const n=$('ns').value.split('\n').map(s=>s.trim()).filter(Boolean);
-  const pin=$('pin').value.trim();
-  $('err').textContent='';$('out').hidden=true;
+  setMsg('',false);$('out').hidden=true;
   if(n.length<3||new Set(n.map(s=>s.toLowerCase())).size!==n.length){
-    $('err').textContent='Escribe al menos 3 nombres, sin repetidos.';return;
+    setMsg('Escribe al menos 3 nombres distintos, uno por línea.',false);
+    return;
   }
   for(let i=n.length-1;i>0;i--){const j=rnd(i+1);[n[i],n[j]]=[n[j],n[i]]}
-  const payload=pin?[$('ev').value,n,pin]:[$('ev').value,n];
-  const code=enc(payload),url=$('url').value.trim().split('#')[0];
-  $('msg').value=url?`Entra, toca tu nombre y mira a quién le regalas: ${url}#${code}`:`Abre la app de amigo secreto y pega este código: ${code}`;
-  $('out').hidden=false;$('copy').textContent='Copiar mensaje para el grupo';
+  const code=enc([$('ev').value.trim()||'Intercambio de regalos',n]);
+  const url=$('url').value.trim().split('#')[0];
+  $('msg').value=url
+    ?`🎄 Entra, toca tu nombre y mira a quién le regalas: ${url}#${code}`
+    :`🎄 Abre la app de amigo secreto y pega este código: ${code}`;
+  $('out').hidden=false;
+  $('copy').textContent='📋 Copiar mensaje para el grupo';
 };
 
 $('clearOrg').onclick=()=>{
-  $('ns').value='';$('pin').value='';$('cd').value='';$('msg').value='';
-  $('err').textContent='';$('out').hidden=true;
+  $('ns').value='';$('cd').value='';$('msg').value='';
+  setMsg('',false);$('out').hidden=true;
   if(location.hash)history.replaceState(null,'',location.pathname+location.search);
 };
 
 $('copy').onclick=async()=>{
-  try{await navigator.clipboard.writeText($('msg').value);$('copy').textContent='Copiado'}
-  catch(e){$('msg').select()}
+  try{
+    await navigator.clipboard.writeText($('msg').value);
+    $('copy').textContent='✅ ¡Copiado!';
+  }catch(e){
+    $('msg').select();
+  }
 };
 
 function openConfirm(name,to,all){
@@ -155,30 +533,41 @@ $('confirmOk').onclick=()=>{
 
 function spin(me,to,all){
   $('back').hidden=true;$('who').hidden=true;$('stage').hidden=false;$('drum').className='spin';
-  $('lead').textContent=me+', girando la tómbola…';
+  $('lead').textContent=`${me}, girando la tómbola navideña…`;
   const others=all.filter(x=>x!==me);let t=0,d=70;
   (function tick(){
     $('res').textContent=others[t++%others.length];
     if(d<450){d*=1.08;timer=setTimeout(tick,d)}
-    else{$('drum').className='';$('lead').textContent='Te toca regalarle aaaaa…';$('res').textContent='🥁';
-      timer=setTimeout(()=>{$('res').textContent='🎉 '+to+' 🎉';$('back').hidden=false},1800)}
+    else{
+      $('drum').className='';
+      $('lead').textContent='Te toca regalarle a…';
+      $('res').textContent='🥁';
+      timer=setTimeout(()=>{
+        $('res').textContent=`🎉 ${to} 🎉`;
+        $('back').hidden=false;
+      },1800);
+    }
   })();
 }
 
 function load(h){
   clearTimeout(timer);
   try{
-    const parsed=dec(h.trim().split(/[#\s]/).pop());
-    const ev=parsed[0],n=parsed[1],pin=parsed[2]||'';
-    currentData={ev,n,pin};
+    const [ev,n]=dec(h.trim().split(/[#\s]/).pop());
+    currentData={ev,n};
     $('org').hidden=true;$('play').hidden=false;$('who').hidden=false;$('stage').hidden=true;
-    $('title').textContent=ev;$('names').textContent='';
+    $('title').textContent=`🎄 ${ev} 🎄`;
+    $('names').textContent='';
     [...n].sort((a,b)=>a.localeCompare(b)).forEach(name=>{
-      const b=document.createElement('button');b.textContent=name;
+      const b=document.createElement('button');
+      b.type='button';
+      b.textContent=name;
       b.onclick=()=>openConfirm(name,n[(n.indexOf(name)+1)%n.length],n);
       $('names').append(b);
     });
-  }catch(e){$('err').textContent='Código no válido. Cópialo completo.'}
+  }catch(e){
+    setMsg('Código no válido. Asegúrate de copiarlo completo.',false);
+  }
 }
 
 $('back').onclick=()=>{$('stage').hidden=true;$('who').hidden=false;$('res').textContent=''};
@@ -187,11 +576,9 @@ $('use').onclick=()=>load($('cd').value);
 /* Reinicio de sorteo (Admin) */
 $('resetDraw').onclick=()=>{
   $('adminErr').textContent='';
-  $('adminPinInput').value='';
-  const needsPin=Boolean(currentData&&currentData.pin);
-  $('adminPinWrap').hidden=!needsPin;
+  $('adminKeyInput').value='';
   $('adminModal').hidden=false;
-  if(needsPin)$('adminPinInput').focus();
+  $('adminKeyInput').focus();
 };
 
 $('adminCancel').onclick=()=>{
@@ -199,8 +586,8 @@ $('adminCancel').onclick=()=>{
 };
 
 $('adminOk').onclick=()=>{
-  if(currentData&&currentData.pin&&$('adminPinInput').value.trim()!==currentData.pin){
-    $('adminErr').textContent='PIN incorrecto.';
+  if($('adminKeyInput').value.trim()!==ADMIN_KEY){
+    $('adminErr').textContent='Clave incorrecta.';
     return;
   }
   clearTimeout(timer);
@@ -208,16 +595,32 @@ $('adminOk').onclick=()=>{
   if(currentData){
     $('ev').value=currentData.ev;
     $('ns').value=[...currentData.n].sort((a,b)=>a.localeCompare(b)).join('\n');
-    $('pin').value=currentData.pin||'';
   }
   currentData=null;
   $('play').hidden=true;$('org').hidden=false;$('out').hidden=true;$('msg').value='';$('cd').value='';
-  $('err').textContent='Sorteo reseteado. Puedes modificar los participantes y volver a sortear.';
+  setMsg('✅ Sorteo reseteado. Puedes editar los nombres y volver a sortear.',true);
   if(location.hash)history.replaceState(null,'',location.pathname+location.search);
 };
 
-onhashchange=()=>{if(location.hash)load(location.hash)};onhashchange();
+$('adminKeyInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('adminOk').click()});
+
+// Cerrar popups con Esc o tocando fuera
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    $('confirmModal').hidden=true;
+    $('adminModal').hidden=true;
+    pendingSpin=null;
+  }
+});
+$('confirmModal').addEventListener('click',e=>{
+  if(e.target===$('confirmModal')){$('confirmModal').hidden=true;pendingSpin=null}
+});
+$('adminModal').addEventListener('click',e=>{
+  if(e.target===$('adminModal'))$('adminModal').hidden=true;
+});
+
+onhashchange=()=>{if(location.hash)load(location.hash)};
+onhashchange();
 </script>
 </body>
 </html>
-```[cite: 1]
